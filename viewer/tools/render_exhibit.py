@@ -95,7 +95,7 @@ def sx(t):
 def draw_strip(d, y0, rel):
     # speed line
     sp = [(t, float(v)) for t, v in series[sig["speed"]["col"]] if v.replace(".", "", 1).isdigit()]
-    hi = 90.0
+    hi = 90.0  # km/h; the strip only shows shape, the label says mph
     pts = []
     prev = None
     for t, v in sp:
@@ -112,7 +112,7 @@ def draw_strip(d, y0, rel):
     d.rectangle([SX0, y0, SX1, y0 + 60], fill=(246, 247, 249))
     if len(pts) > 1:
         d.line(pts, fill=(36, 86, 214), width=2)
-    d.text((SX0 - 10, y0 + 22), "Speed", font=F_S, fill=(90, 98, 112), anchor="rm")
+    d.text((SX0 - 10, y0 + 22), "Speed (mph)", font=F_S, fill=(90, 98, 112), anchor="rm")
     # lanes
     lanes = [("fsd", "Self-driving"), ("accel", "Accelerator"), ("brakeManual", "Brake pedal")]
     colors = {"ACTIVE_FSD": (106, 63, 209), "AVAILABLE": (159, 201, 169), "UNAVAILABLE": (154, 163, 175),
@@ -152,8 +152,9 @@ def panel(rel, slow):
     sp = value_at("speed", rel)
     try:
         kph = float(sp[1])
-        d.text((24, 110), f"{kph:.0f}", font=F_XL, fill=(20, 24, 31))
-        d.text((24 + d.textlength(f"{kph:.0f}", font=F_XL) + 8, 130), f"km/h  ({kph / 1.609344:.0f} mph)", font=F_M, fill=(90, 98, 112))
+        mph = f"{kph / 1.609344:.0f}"
+        d.text((24, 110), mph, font=F_XL, fill=(20, 24, 31))
+        d.text((24 + d.textlength(mph, font=F_XL) + 8, 130), f"mph  ({kph:.0f} km/h)", font=F_M, fill=(90, 98, 112))
     except (TypeError, ValueError):
         d.text((24, 110), state(sp), font=F_XL, fill=(20, 24, 31))
     fsd = state(value_at("fsd", rel))
