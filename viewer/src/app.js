@@ -11,7 +11,8 @@
   const anchorEpoch = Date.parse(sync.anchor.utc);
   const A = sync.anchor.videoTime;
   const KPH_PER_MPH = 1.609344; // the CSV records speed in km/h; the page shows mph
-  const FRAME = 1 / 36; // camera footage is 36 fps after the 25 fps title card
+  const FRAME = 1 / 36;
+  const END_GUARD = 0.05; // seconds before the clip end where playback stops // camera footage is 36 fps after the 25 fps title card
   const fileUrl = (rel) => (manifest.evidence.find((m) => m.path === rel) || {}).url;
   // Play the web playback copies when present (iPhone Safari can't decode the
   // 2896x1884 level-6.2 originals); fall back to the original file.
@@ -123,9 +124,18 @@
   function play() {
     wantPlay = true;
     primed = true;
-    if (primary.ended || primary.currentTime >= primary.duration - 0.01) seekVideos((sync.titleCardSeconds - A) * 1000);
-    primary.play().catch(() => {});
-    for (const g of gridVideos) g.v.play().catch(() => {});
+    const start = () => {
+      primary.play().catch(() => {});
+      for (const g of gridVideos) g.v.play().catch(() => {});
+    };
+    // Replay from the end: iOS Safari keeps showing the last frame if play()
+    // is called before the seek back has finished, so wait for "seeked".
+    if (primary.ended || primary.currentTime >= primary.duration - END_GUARD) {
+      primary.addEventListener("seeked", start, { once: true });
+      seekVideos((sync.titleCardSeconds - primaryCam.offset - A) * 1000);
+      return;
+    }
+    start();
   }
   function pause() {
     wantPlay = false;
@@ -133,7 +143,7 @@
     for (const g of gridVideos) g.v.pause();
   }
   primary.addEventListener("play", () => ($("play").textContent = "Pause"));
-  primary.addEventListener("pause", () => { $("play").textContent = "Play"; for (const g of gridVideos) g.v.pause(); });
+  primary.addEventListener("pause", () => { $("play").textContent = primary.currentTime >= primary.duration - END_GUARD ? "Replay" : "Play"; for (const g of gridVideos) g.v.pause(); });
   primary.addEventListener("ended", () => ($("play").textContent = "Replay"));
   primary.addEventListener("seeked", () => { if (primary.paused) setCursorFromVideo(); });
   $("play").onclick = () => (primary.paused ? play() : pause());
@@ -494,6 +504,13 @@
     renderLogCursor();
   }
   function tick() {
+    // Stop just before the natural end so the video never enters the "ended"
+    // state, which iOS Safari doesn't recover from cleanly on replay.
+    if (!primary.paused && primary.duration && primary.currentTime >= primary.duration - END_GUARD) {
+      pause();
+      $("play").textContent = "Replay";
+      setCursorFromVideo();
+    }
     if (!primary.paused) {
       cursor = relFromVideo(primaryCam, primary.currentTime);
       for (const g of gridVideos) {
