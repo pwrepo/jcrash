@@ -102,6 +102,18 @@ async function main() {
     if (a !== b) throw new Error(`Copy of ${rel} does not match the original`);
     manifest.push({ path: rel, url: "evidence/" + rel.split("/").map(encodeURIComponent).join("/"), bytes: fs.statSync(src).size, sha256: a });
   }
+  // Playback copies (viewer/media): re-encoded so phones, especially iPhone
+  // Safari, can decode them. Same frames and timestamps as the originals;
+  // the original files above remain the evidence.
+  const mediaDir = path.join(here, "media");
+  const playback = [];
+  if (fs.existsSync(mediaDir)) {
+    fs.mkdirSync(path.join(dist, "media"), { recursive: true });
+    for (const f of fs.readdirSync(mediaDir).filter((f) => f.endsWith(".mp4"))) {
+      fs.copyFileSync(path.join(mediaDir, f), path.join(dist, "media", f));
+      playback.push({ path: "media/" + f, url: "media/" + encodeURIComponent(f), bytes: fs.statSync(path.join(mediaDir, f)).size, sha256: await sha256(path.join(mediaDir, f)) });
+    }
+  }
   // Optional derived exhibits (rendered locally with viewer/tools/render_exhibit.py).
   const exhibitsDir = path.join(here, "exhibits");
   const exhibits = [];
@@ -225,7 +237,7 @@ async function main() {
   fs.writeFileSync(path.join(dist, "data", "sync.json"), JSON.stringify(sync, null, 2));
   fs.writeFileSync(
     path.join(dist, "data", "manifest.json"),
-    JSON.stringify({ generatedAt: new Date().toISOString(), evidence: manifest, exhibits }, null, 2)
+    JSON.stringify({ generatedAt: new Date().toISOString(), evidence: manifest, playback, exhibits }, null, 2)
   );
 
   for (const f of fs.readdirSync(path.join(here, "src"))) fs.copyFileSync(path.join(here, "src", f), path.join(dist, f));

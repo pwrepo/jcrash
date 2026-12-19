@@ -13,7 +13,13 @@
   const KPH_PER_MPH = 1.609344; // the CSV records speed in km/h; the page shows mph
   const FRAME = 1 / 36; // camera footage is 36 fps after the 25 fps title card
   const fileUrl = (rel) => (manifest.evidence.find((m) => m.path === rel) || {}).url;
-  const cams = sync.cameras.map((c) => ({ ...c, url: fileUrl(c.file) }));
+  // Play the web playback copies when present (iPhone Safari can't decode the
+  // 2896x1884 level-6.2 originals); fall back to the original file.
+  const playbackUrl = (c) => {
+    const pb = (manifest.playback || []).find((m) => m.path === `media/${c.id}.mp4`);
+    return pb ? pb.url : fileUrl(c.file);
+  };
+  const cams = sync.cameras.map((c) => ({ ...c, url: playbackUrl(c), originalUrl: fileUrl(c.file) }));
   const camById = Object.fromEntries(cams.map((c) => [c.id, c]));
 
   const relFromVideo = (cam, tv) => (tv - cam.offset - A) * 1000;
@@ -101,12 +107,28 @@
     if (primary.readyState >= 1) primary.currentTime = clampV(primary, videoFromRel(primaryCam, rel));
     for (const g of gridVideos) if (g.v.readyState >= 1) g.v.currentTime = clampV(g.v, videoFromRel(g.c, rel));
   }
+  // iPhone Safari won't paint a paused video's frame until it has played once
+  // after a user gesture. Prime it on the first touch: play, pause, re-seek.
+  let wantPlay = false, primed = false;
+  document.addEventListener("pointerdown", (e) => {
+    if (primed || e.target === $("play")) return;
+    primed = true;
+    const vids = [primary, ...gridVideos.map((g) => g.v)];
+    for (const v of vids) {
+      if (!v.paused) continue;
+      const pr = v.play();
+      if (pr) pr.then(() => { if (!wantPlay) { v.pause(); seekVideos(cursor); } }).catch(() => {});
+    }
+  }, { capture: true });
   function play() {
+    wantPlay = true;
+    primed = true;
     if (primary.ended || primary.currentTime >= primary.duration - 0.01) seekVideos((sync.titleCardSeconds - A) * 1000);
-    primary.play();
+    primary.play().catch(() => {});
     for (const g of gridVideos) g.v.play().catch(() => {});
   }
   function pause() {
+    wantPlay = false;
     primary.pause();
     for (const g of gridVideos) g.v.pause();
   }
@@ -433,6 +455,12 @@
     tr.innerHTML = `<td><a href="${f.url}" target="_blank" rel="noopener">${esc(f.path)}</a></td><td>${size(f.bytes)}</td><td><code>${f.sha256}</code></td>`;
     fBody.appendChild(tr);
   }
+  if (manifest.playback && manifest.playback.length) {
+    const h = document.createElement("div");
+    h.innerHTML = `<h2 style="margin-top:18px">Playback copies</h2><p class="hint">Lower-resolution copies the player uses so the footage plays on phones. Same frames and timestamps as the originals above; not original evidence.</p>` +
+      `<table class="tbl"><tbody>${manifest.playback.map((f) => `<tr><td><a href="${f.url}" target="_blank" rel="noopener">${esc(f.path)}</a></td><td>${size(f.bytes)}</td><td><code>${f.sha256}</code></td></tr>`).join("")}</tbody></table>`;
+    $("files").insertBefore(h, $("exhibits"));
+  }
   if (manifest.exhibits && manifest.exhibits.length) {
     let h = `<h2 style="margin-top:18px">Derived exhibits</h2><p class="hint">Rendered from the files above for presentation. These are not original evidence: they combine the front camera with telemetry values using the alignment described below.</p>`;
     for (const e of manifest.exhibits) {
@@ -453,6 +481,7 @@
       <li><b>Independent check:</b> the recorded speed falls from about 47 mph (75 km/h) at the start of the footage to about 16 mph (25 km/h) a second before impact, which matches the vehicle slowing on approach to the intersection in the video.</li>
       <li><b>Units:</b> the CSV records vehicle speed in km/h. This page converts it to mph (1 mph = 1.609344 km/h) and shows km/h beside it; the event log keeps the recorded km/h values.</li>
       <li><b>Telemetry handling:</b> values are shown exactly as recorded in <code>${esc(tel.source)}</code> (SHA-256 <code>${tel.sourceSha256}</code>). Nothing is smoothed, resampled or interpolated; a value is held until the next record. Some signals are logged only on change, so a constant line can mean "no new record" rather than a confirmed steady value.</li>
+      <li><b>Playback copies:</b> the original camera files are 2896×1884 H.264 at level 6.2, which iPhone Safari and some other browsers can't decode. The player uses copies re-encoded to 1920×1250 (in <code>viewer/media</code>) with every frame timestamp identical to the original (checked to within 0.01 ms). Only the resolution and compression differ. The original files are linked unchanged in Source files.</li>
       <li><b>Not used here:</b> the raw Event Data Recorder file (<code>.edr</code>) needs a dedicated decoder (for example Bosch CDR) and is linked above for an expert to examine.</li>
     </ul>
     <p>All alignment values live in <code>viewer/sync.json</code> and the extraction logic in <code>viewer/build.mjs</code>, so a reviewer can rebuild and audit every number on this page.</p>`;
