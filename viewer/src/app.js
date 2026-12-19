@@ -117,6 +117,39 @@
   $("play").onclick = () => (primary.paused ? play() : pause());
   $("stepBack").onclick = () => { pause(); primary.currentTime = Math.max(0, primary.currentTime - FRAME); };
   $("stepFwd").onclick = () => { pause(); primary.currentTime = Math.min(primary.duration, primary.currentTime + FRAME); };
+  // Seek slider (like a normal video player). Works on the selected camera's clip time.
+  const scrub = $("scrub");
+  let scrubbing = false;
+  const mmss = (s) => `${Math.floor(s / 60)}:${(s % 60).toFixed(3).padStart(6, "0")}`;
+  function layoutScrub() {
+    const d = primary.duration || 20;
+    scrub.max = d;
+    $("scrubDur").textContent = mmss(d);
+    // markers, positioned to match the range thumb's travel
+    const thumb = 16, w = $("scrubTrack").clientWidth;
+    const at = (tv) => `${thumb / 2 + (Math.max(0, Math.min(d, tv)) / d) * (w - thumb)}px`;
+    $("scrubImpact").style.left = at(videoFromRel(primaryCam, 0));
+    $("scrubFootage").style.left = at(sync.titleCardSeconds);
+  }
+  scrub.addEventListener("pointerdown", () => (scrubbing = true));
+  scrub.addEventListener("input", () => {
+    scrubbing = true;
+    const tv = Number(scrub.value);
+    primary.currentTime = tv;
+    cursor = relFromVideo(primaryCam, tv);
+    for (const g of gridVideos) if (g.v.readyState >= 1) g.v.currentTime = clampV(g.v, videoFromRel(g.c, cursor));
+    render();
+  });
+  scrub.addEventListener("change", () => (scrubbing = false));
+  window.addEventListener("pointerup", () => (scrubbing = false));
+  primary.addEventListener("loadedmetadata", layoutScrub);
+  window.addEventListener("resize", layoutScrub);
+  function renderScrub() {
+    const tv = primary.readyState >= 1 ? primary.currentTime : videoFromRel(primaryCam, cursor);
+    if (!scrubbing) scrub.value = tv;
+    $("scrubCur").textContent = mmss(tv);
+  }
+
   $("toImpact").onclick = () => setCursor(0, true);
   $("toStart").onclick = () => setCursor((sync.titleCardSeconds - primaryCam.offset - A) * 1000, true);
   $("rate").onchange = (e) => {
@@ -427,6 +460,7 @@
   // ---------- main loop ----------
   function render() {
     renderReadout();
+    renderScrub();
     renderPlayhead();
     renderLogCursor();
   }

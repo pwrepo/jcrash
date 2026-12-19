@@ -23,6 +23,14 @@ main { max-width: 1500px; margin: 0 auto; padding: 16px 20px 40px; }
 .overlay span { background: rgba(0,0,0,.68); color: #fff; padding: 3px 8px; border-radius: 4px; font-size: 13px; font-variant-numeric: tabular-nums; }
 .overlay .fsdOn { background: var(--fsd); }
 .overlay .impact { background: var(--impact); }
+.scrub { display: flex; align-items: center; gap: 10px; margin-top: 8px; font-variant-numeric: tabular-nums; }
+.scrubTime { font-size: 12px; color: var(--muted); min-width: 64px; }
+.scrubTime:last-child { text-align: right; }
+.scrubTrack { position: relative; flex: 1; height: 22px; display: flex; align-items: center; }
+.scrubTrack input[type=range] { width: 100%; margin: 0; accent-color: var(--accent); cursor: pointer; position: relative; z-index: 1; background: transparent; }
+.scrubMark { position: absolute; top: 2px; bottom: 2px; width: 2px; pointer-events: none; border-radius: 1px; }
+.scrubImpact { background: var(--impact); }
+.scrubFootage { background: #9aa3af; }
 .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 6px; }
 .grid.hidden { display: none; }
 .grid figure { margin: 0; position: relative; background: #000; border-radius: 6px; overflow: hidden; cursor: pointer; aspect-ratio: 2896 / 1884; }
