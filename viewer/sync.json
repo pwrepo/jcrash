@@ -1,0 +1,39 @@
+{
+  "_comment": "Clock alignment between the camera recordings and the vehicle telemetry. See viewer/README.md for how these values were derived.",
+  "telemetryFile": "CrashReport20260815/Vehicle Data/2026-08-05.csv",
+  "anchor": {
+    "camera": "Main",
+    "videoTime": 17.667,
+    "utc": "2026-08-05T16:33:22.340Z",
+    "videoBasis": "First Main.mp4 frame showing the hood in contact with the vehicle ahead (frame pts 17.667 s). Debris is visible from 17.72 s.",
+    "telemetryBasis": "Crash Algorithm Wake-Up = RCM_CRASH_ALGO_WAKEUP_EVENT_ACTIVE at 2026-08-05 16:33:22.340 UTC, which Tesla's Vehicle Data Report uses as the time of first detected impact (12:33:22.340 EDT).",
+    "uncertaintySeconds": 0.1
+  },
+  "titleCardSeconds": 3.0,
+  "cameras": [
+    { "id": "Main", "label": "Front (main)", "file": "CameraRecordings20260815/Main.mp4", "offset": 0.0 },
+    { "id": "Fisheye", "label": "Front (wide)", "file": "CameraRecordings20260815/Fisheye.mp4", "offset": 0.722 },
+    { "id": "LeftPillar", "label": "Left pillar", "file": "CameraRecordings20260815/LeftPillar.mp4", "offset": 0.861 },
+    { "id": "RightPillar", "label": "Right pillar", "file": "CameraRecordings20260815/RightPillar.mp4", "offset": 0.861 },
+    { "id": "RightRepeater", "label": "Right repeater", "file": "CameraRecordings20260815/RightRepeater.mp4", "offset": 0.778 },
+    { "id": "Backup", "label": "Rear (backup)", "file": "CameraRecordings20260815/Backup.mp4", "offset": 0.083 }
+  ],
+  "cameraOffsetBasis": "Each clip's offset is its last-frame time minus Main.mp4's last-frame time (the clips end together). Checked against the impact motion spike on Fisheye (18.48 s), LeftPillar (18.56 s) and RightRepeater (18.47 s), which all land within 0.03 s of Main's impact after applying the offset.",
+  "windows": {
+    "context": ["2026-08-05T16:32:30.000Z", "2026-08-05T16:34:00.000Z"],
+    "drive": ["2026-08-05T16:21:00.000Z", "2026-08-05T16:34:00.000Z"]
+  },
+  "evidence": [
+    "CameraRecordings20260815/Main.mp4",
+    "CameraRecordings20260815/Fisheye.mp4",
+    "CameraRecordings20260815/LeftPillar.mp4",
+    "CameraRecordings20260815/RightPillar.mp4",
+    "CameraRecordings20260815/RightRepeater.mp4",
+    "CameraRecordings20260815/Backup.mp4",
+    "CrashReport20260815/Vehicle Data/2026-08-05.csv",
+    "CrashReport20260815/Vehicle Data/Understanding Your Vehicle Data.pdf",
+    "CrashReport20260815/Vehicle Data Report/2026-08-05.pdf",
+    "CrashReport20260815/Event Data Recorder/2026-08-05.edr",
+    "CrashReport20260815/Event Data Recorder/Understanding Your EDR Data.pdf"
+  ]
+}
