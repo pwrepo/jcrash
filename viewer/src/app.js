@@ -10,6 +10,7 @@
   const $ = (id) => document.getElementById(id);
   const anchorEpoch = Date.parse(sync.anchor.utc);
   const A = sync.anchor.videoTime;
+  const KPH_PER_MPH = 1.609344; // the CSV records speed in km/h; the page shows mph
   const FRAME = 1 / 36; // camera footage is 36 fps after the 25 fps title card
   const fileUrl = (rel) => (manifest.evidence.find((m) => m.path === rel) || {}).url;
   const cams = sync.cameras.map((c) => ({ ...c, url: fileUrl(c.file) }));
@@ -163,7 +164,7 @@
       <div style="color:var(--muted)">${edt(cursor)} EDT</div>
       <div class="rel ${cursor >= 0 ? "post" : ""}">${relText(cursor)} ${cursor < 0 ? "before" : "after"} first detected impact</div>
       <dl>
-        <dt>Vehicle speed</dt><dd>${sp && !isFinite(Number(sp.v)) ? `<span class="big">${esc(stateName(sp.v))}</span><small>signal not available</small>` : `<span class="big">${sp ? Number(sp.v).toFixed(1) : "—"}</span> km/h`}${sp && isFinite(Number(sp.v)) ? `<small>${(Number(sp.v) / 1.609344).toFixed(1)} mph · recorded ${((cursor - sp.t) / 1000).toFixed(2)} s earlier</small>` : ""}</dd>
+        <dt>Vehicle speed</dt><dd>${sp && !isFinite(Number(sp.v)) ? `<span class="big">${esc(stateName(sp.v))}</span><small>signal not available</small>` : `<span class="big">${sp ? (Number(sp.v) / KPH_PER_MPH).toFixed(1) : "—"}</span> mph`}${sp && isFinite(Number(sp.v)) ? `<small>${Number(sp.v).toFixed(1)} km/h · recorded ${((cursor - sp.t) / 1000).toFixed(2)} s earlier</small>` : ""}</dd>
         <dt>Self-driving (FSD)</dt><dd><span class="tag ${fsdName.startsWith("ACTIVE") ? "fsd" : ""}">${esc(fsdName)}</span></dd>
         ${readoutRow("Cruise / TACC", "cruise")}
         ${readoutRow("Driver monitoring", "dms")}
@@ -177,7 +178,7 @@
       </dl>
       <div class="note">${inFootage() ? `Camera: ${esc(primaryCam.label)}, clip time ${videoFromRel(primaryCam, cursor).toFixed(3)} s.` : "This moment is outside the camera footage; the video shows its nearest frame."} Alignment uncertainty ±${sync.anchor.uncertaintySeconds} s.</div>`;
     const tags = [`<span>${utc(cursor)} UTC</span>`, `<span class="${cursor >= 0 ? "impact" : ""}">${relText(cursor)}</span>`];
-    if (sp && isFinite(Number(sp.v))) tags.push(`<span>${Number(sp.v).toFixed(0)} km/h · ${(Number(sp.v) / 1.609344).toFixed(0)} mph</span>`);
+    if (sp && isFinite(Number(sp.v))) tags.push(`<span>${(Number(sp.v) / KPH_PER_MPH).toFixed(0)} mph</span>`);
     tags.push(`<span class="${fsdName.startsWith("ACTIVE") ? "fsdOn" : ""}">FSD: ${esc(fsdName)}</span>`);
     $("overlay").innerHTML = tags.join("");
   }
@@ -194,7 +195,7 @@
   };
   let windowKey = "video";
   const NUM_PANELS = [
-    { key: "speed", label: "Speed (km/h)", h: 80, color: "#2456d6", min0: true },
+    { key: "speed", label: "Speed (mph)", h: 80, color: "#2456d6", min0: true, scale: 1 / KPH_PER_MPH, unit: "mph" },
     { key: "accel", label: "Accelerator pedal (%)", h: 56, color: "#c77700", fixed: [0, 100] },
     { key: "brakePressure", label: "Brake pressure (bar)", h: 50, color: "#b3261e" },
     { key: "steer", label: "Steering angle (°)", h: 56, color: "#2f8f5b" },
@@ -236,7 +237,7 @@
       const arr = s ? series.get(s.col) || [] : [];
       const vis = arr.filter((e, i) => e[0] >= t0 && e[0] <= t1 || (arr[i + 1] && arr[i + 1][0] >= t0 && e[0] < t0));
       let lo = Infinity, hi = -Infinity;
-      for (const [, v] of vis) { const n = Number(v); if (!isFinite(n)) continue; lo = Math.min(lo, n); hi = Math.max(hi, n); }
+      for (const [, v] of vis) { const n = Number(v) * (p.scale || 1); if (!isFinite(n)) continue; lo = Math.min(lo, n); hi = Math.max(hi, n); }
       if (p.fixed) [lo, hi] = p.fixed;
       if (!isFinite(lo)) { lo = 0; hi = 1; }
       if (p.min0) lo = Math.min(0, lo);
@@ -251,14 +252,14 @@
         // Non-numeric records (e.g. "SNA" = signal not available) break the line.
         let d = "", pen = false;
         vis.forEach(([t, v]) => {
-          const xx = Math.max(LEFT, x(t)), n = Number(v);
+          const xx = Math.max(LEFT, x(t)), n = Number(v) * (p.scale || 1);
           if (!isFinite(n)) { if (pen) d += `H${xx}`; pen = false; return; }
           d += pen ? `H${xx}V${yy(n)}` : `M${xx},${yy(n)}`;
           pen = true;
         });
         if (pen) d += `H${x(Math.min(t1, vis[vis.length - 1][0] + 1500))}`;
         bodyParts.push(`<path d="${d}" fill="none" stroke="${p.color}" stroke-width="1.6"/>`);
-        if (vis.length < 400) for (const [t, v] of vis) if (t >= t0 && isFinite(Number(v))) bodyParts.push(`<circle cx="${x(t)}" cy="${yy(Number(v))}" r="2" fill="${p.color}"><title>${utc(t)} UTC · ${esc(v)}</title></circle>`);
+        if (vis.length < 400) for (const [t, v] of vis) if (t >= t0 && isFinite(Number(v))) bodyParts.push(`<circle cx="${x(t)}" cy="${yy(Number(v) * (p.scale || 1))}" r="2" fill="${p.color}"><title>${utc(t)} UTC · ${p.scale ? `${(Number(v) * p.scale).toFixed(1)} ${p.unit} (recorded ${esc(v)} km/h)` : esc(v)}</title></circle>`);
       }
       y += p.h + gap;
     }
@@ -416,7 +417,8 @@
       <li><b>Result:</b> Main.mp4 clip time <i>t</i> seconds corresponds to ${utc(-A * 1000)} UTC + <i>t</i>. The first ${sync.titleCardSeconds.toFixed(1)} s of each clip is Tesla's title card (VIN, date, location); road footage starts at ${utc((sync.titleCardSeconds - A) * 1000)} UTC on the main camera.</li>
       <li><b>Other cameras:</b> ${esc(sync.cameraOffsetBasis)}</li>
       <li><b>Uncertainty:</b> about ±${sync.anchor.uncertaintySeconds} s. One video frame is 28 ms, and the impact spans 2–3 frames; the vehicle's sensors also log with their own delays.</li>
-      <li><b>Independent check:</b> the recorded speed falls from about 75 km/h at the start of the footage to about 25 km/h a second before impact, which matches the vehicle slowing on approach to the intersection in the video.</li>
+      <li><b>Independent check:</b> the recorded speed falls from about 47 mph (75 km/h) at the start of the footage to about 16 mph (25 km/h) a second before impact, which matches the vehicle slowing on approach to the intersection in the video.</li>
+      <li><b>Units:</b> the CSV records vehicle speed in km/h. This page converts it to mph (1 mph = 1.609344 km/h) and shows km/h beside it; the event log keeps the recorded km/h values.</li>
       <li><b>Telemetry handling:</b> values are shown exactly as recorded in <code>${esc(tel.source)}</code> (SHA-256 <code>${tel.sourceSha256}</code>). Nothing is smoothed, resampled or interpolated; a value is held until the next record. Some signals are logged only on change, so a constant line can mean "no new record" rather than a confirmed steady value.</li>
       <li><b>Not used here:</b> the raw Event Data Recorder file (<code>.edr</code>) needs a dedicated decoder (for example Bosch CDR) and is linked above for an expert to examine.</li>
     </ul>
