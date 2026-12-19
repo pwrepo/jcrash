@@ -1,0 +1,13 @@
+# Only the files the build needs are uploaded with `vercel deploy`.
+# Account details, payment, messages, invoices and service records are personal
+# data unrelated to the collision and are never sent to Vercel.
+/*
+!/vercel.json
+!/viewer
+/viewer/dist
+!/CameraRecordings20260815
+!/CrashReport20260815
+/CrashReport20260815/*
+!/CrashReport20260815/Vehicle Data
+!/CrashReport20260815/Vehicle Data Report
+!/CrashReport20260815/Event Data Recorder

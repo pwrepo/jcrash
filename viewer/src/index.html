@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Collision review: 2026-08-05 camera and telemetry timeline</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1>Collision review: camera recordings synchronized with vehicle telemetry</h1>
+    <p class="sub">Tesla Model X, VIN 7SAXCBE63PF405458 · 5 August 2026, first detected impact 16:33:22.340 UTC (12:33:22.340 EDT) · Lat 28.005205, Long −82.305304</p>
+  </div>
+  <nav><a href="#timeline">Timeline</a><a href="#moments">Key moments</a><a href="#log">Event log</a><a href="#files">Source files</a><a href="#method">Method</a></nav>
+</header>
+
+<main>
+  <section class="stage">
+    <div class="videoCol">
+      <div class="camTabs" id="camTabs" role="tablist"></div>
+      <div class="videoWrap" id="videoWrap">
+        <video id="primary" playsinline preload="auto" muted></video>
+        <div class="overlay" id="overlay"></div>
+      </div>
+      <div class="grid hidden" id="grid"></div>
+      <div class="controls">
+        <button id="play" class="primaryBtn">Play</button>
+        <button id="stepBack" title="Back one frame (,)">◀︎ frame</button>
+        <button id="stepFwd" title="Forward one frame (.)">frame ▶︎</button>
+        <button id="toImpact">Jump to impact</button>
+        <button id="toStart">Start of footage</button>
+        <label>Speed <select id="rate"><option value="0.1">0.1×</option><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option></select></label>
+        <label class="chk"><input type="checkbox" id="gridToggle"> All six cameras</label>
+      </div>
+    </div>
+    <aside class="readout" id="readout" aria-live="off"></aside>
+  </section>
+
+  <section id="timeline" class="panel">
+    <div class="panelHead">
+      <h2>Telemetry timeline</h2>
+      <div class="seg" id="windowSeg">
+        <button data-w="video" class="on">Video span (≈20 s)</button>
+        <button data-w="context">Context (−52 s / +38 s)</button>
+        <button data-w="drive">Whole drive (12:21–12:34 EDT)</button>
+      </div>
+    </div>
+    <p class="hint">Click or drag anywhere on the timeline to move to that moment. The shaded band is the part covered by the camera footage. Signals are drawn as recorded: the vehicle logs a value when it is sampled or changes, so each value is held until the next record.</p>
+    <div id="chart" class="chart"></div>
+  </section>
+
+  <section id="moments" class="panel">
+    <h2>Key moments in the telemetry</h2>
+    <p class="hint">Found automatically from the CSV by the build script (viewer/build.mjs). Times are relative to the first detected impact. Click a row to view that moment.</p>
+    <table class="tbl" id="momentsTbl"><thead><tr><th>UTC</th><th>EDT</th><th>From impact</th><th>What the data records</th><th>Recorded value</th></tr></thead><tbody></tbody></table>
+  </section>
+
+  <section id="log" class="panel">
+    <div class="panelHead">
+      <h2>Full event log</h2>
+      <div class="logTools">
+        <input id="logFilter" type="search" placeholder="Filter signals or values…">
+        <label class="chk"><input type="checkbox" id="logKeyOnly" checked> Key signals only</label>
+        <label class="chk"><input type="checkbox" id="logFollow" checked> Follow playhead</label>
+      </div>
+    </div>
+    <p class="hint">Every record from the source CSV between 16:32:30 and 16:34:00 UTC, with the column header and value exactly as written in the file.</p>
+    <div class="logWrap" id="logWrap"><table class="tbl" id="logTbl"><thead><tr><th>UTC</th><th>From impact</th><th>Signal (CSV column)</th><th>Value</th></tr></thead><tbody></tbody></table></div>
+  </section>
+
+  <section id="files" class="panel">
+    <h2>Source files</h2>
+    <p class="hint">Unmodified copies of the original files, verified byte-for-byte at build time. Compare the SHA-256 hash with your copy to confirm a file is unchanged.</p>
+    <table class="tbl" id="filesTbl"><thead><tr><th>File</th><th>Size</th><th>SHA-256</th></tr></thead><tbody></tbody></table>
+    <div id="exhibits"></div>
+  </section>
+
+  <section id="method" class="panel method">
+    <h2>How the video and telemetry were aligned</h2>
+    <div id="methodBody"></div>
+  </section>
+</main>
+<footer>Demonstrative aid prepared from the files listed above. It does not interpret the data or draw conclusions about cause or fault.</footer>
+<script src="app.js"></script>
+</body>
+</html>
